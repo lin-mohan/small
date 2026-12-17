@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Small · 小工具合集</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: -apple-system, BlinkMacSystemFont, "Noto Sans SC", sans-serif;
+      color: #fff;
+      background:
+        radial-gradient(circle at 56% 14%, rgba(138, 48, 42, 0.5), transparent 55%),
+        radial-gradient(circle at 20% 80%, rgba(96, 52, 86, 0.45), transparent 55%),
+        radial-gradient(circle at 82% 68%, rgba(16, 66, 88, 0.55), transparent 60%),
+        linear-gradient(135deg, #07131d 0%, #0b2232 52%, #0d2d40 100%);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+    }
+    main { width: 100%; max-width: 680px; }
+    h1 {
+      margin: 0 0 8px;
+      font-size: 1.8rem;
+      letter-spacing: 0.04em;
+    }
+    p.sub {
+      margin: 0 0 28px;
+      color: rgba(255, 255, 255, 0.65);
+      font-size: 0.95rem;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+      gap: 16px;
+    }
+    a.card {
+      display: block;
+      padding: 20px;
+      text-decoration: none;
+      color: #fff;
+      background: linear-gradient(160deg, rgba(255,255,255,0.12), rgba(255,255,255,0.05));
+      border: 1px solid rgba(255,255,255,0.2);
+      border-radius: 12px;
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      transition: transform 0.2s ease, border-color 0.2s ease, background 0.2s ease;
+    }
+    a.card:hover {
+      transform: translateY(-2px);
+      border-color: rgba(255,255,255,0.42);
+      background: linear-gradient(160deg, rgba(255,255,255,0.2), rgba(255,255,255,0.08));
+    }
+    .card-title { font-size: 1.1rem; font-weight: 600; margin-bottom: 6px; }
+    .card-desc { font-size: 0.85rem; color: rgba(255,255,255,0.68); line-height: 1.4; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Small</h1>
+    <p class="sub">各种自己用的小废物工具</p>
+
+    <div class="grid">
+      <a class="card" href="./clock.html">
+        <div class="card-title">玻璃时钟</div>
+        <div class="card-desc">极简磨砂玻璃态计时器，支持空格键控制。</div>
+      </a>
+
+      <!-- 以后加新工具，直接复制下面这段改链接和文字即可
+      <a class="card" href="./new-tool.html">
+        <div class="card-title">新工具名称</div>
+        <div class="card-desc">一句话简介。</div>
+      </a>
+      -->
+    </div>
+  </main>
+</body>
+</html>

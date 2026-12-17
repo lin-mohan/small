@@ -1,0 +1,345 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>极简玻璃态计时器</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@600;700&family=Noto+Sans+SC:wght@500;700&display=swap" rel="stylesheet">
+  <style>
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    body {
+      margin: 0;
+      padding: 0;
+      min-height: 100vh;
+      font-family: 'Chakra Petch', 'Noto Sans SC', -apple-system, BlinkMacSystemFont, monospace;
+      color: #ffffff;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      overflow-x: hidden;
+      /* 深邃夜间青蓝基底 */
+      background-color: #08121b;
+    }
+
+    /* 夜间弥散渐变背景画布：复刻参考图色彩空间分布并随时间缓慢流转 */
+    .ambient-nocturnal-bg {
+      position: fixed;
+      inset: -12%;
+      z-index: -1;
+      pointer-events: none;
+      background:
+        /* 中上方暖暗珊瑚红光晕 */
+        radial-gradient(
+          circle at 56% 14%,
+          rgba(138, 48, 42, 0.56) 0%,
+          rgba(98, 34, 34, 0.28) 28%,
+          transparent 58%
+        ),
+        /* 左下角暮色紫粉光晕 */
+        radial-gradient(
+          circle at 20% 80%,
+          rgba(96, 52, 86, 0.52) 0%,
+          rgba(64, 38, 68, 0.26) 30%,
+          transparent 60%
+        ),
+        /* 右侧深海青蓝弥散光 */
+        radial-gradient(
+          circle at 82% 68%,
+          rgba(16, 66, 88, 0.58) 0%,
+          rgba(11, 44, 62, 0.28) 38%,
+          transparent 68%
+        ),
+        /* 午夜深青蓝底色渐变 */
+        linear-gradient(
+          135deg,
+          #07131d 0%,
+          #0b2232 52%,
+          #0d2d40 100%
+        );
+      animation: nocturnalColorDrift 36s ease-in-out infinite alternate;
+      will-change: transform, filter;
+    }
+
+    @keyframes nocturnalColorDrift {
+      0% {
+        transform: translate3d(0%, 0%, 0) scale(1) rotate(0deg);
+        filter: hue-rotate(-8deg) brightness(0.96) saturate(102%);
+      }
+      50% {
+        transform: translate3d(-2.5%, 1.8%, 0) scale(1.05) rotate(1.5deg);
+        filter: hue-rotate(12deg) brightness(1.04) saturate(112%);
+      }
+      100% {
+        transform: translate3d(2%, -2%, 0) scale(1.03) rotate(-1.5deg);
+        filter: hue-rotate(24deg) brightness(0.98) saturate(106%);
+      }
+    }
+
+    /* 严格等宽数字，防止高速跳动时产生水平偏移 */
+    .tabular-nums-uniform {
+      font-variant-numeric: tabular-nums;
+      font-feature-settings: "tnum" 1;
+    }
+
+    /* 锁定每个两位数字槽位的绝对固定宽度，彻底杜绝玻璃面板微颤 */
+    .digit-slot {
+      display: inline-block;
+      width: 2.15ch;
+      text-align: center;
+    }
+
+    .cs-slot {
+      display: inline-block;
+      width: 2.15ch;
+      text-align: left;
+    }
+
+    /* 方正几何数字字体 */
+    .font-square {
+      font-family: 'Chakra Petch', 'Noto Sans SC', monospace;
+      font-weight: 700;
+    }
+
+    /* 统一大矩形磨砂玻璃数字面板：微圆角 10px */
+    .glass-timer-panel {
+      background: linear-gradient(
+        160deg,
+        rgba(255, 255, 255, 0.11) 0%,
+        rgba(255, 255, 255, 0.05) 100%
+      );
+      backdrop-filter: blur(24px) saturate(140%);
+      -webkit-backdrop-filter: blur(24px) saturate(140%);
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      border-radius: 10px;
+      box-shadow:
+        0 18px 40px -10px rgba(0, 0, 0, 0.36),
+        inset 0 1px 0 rgba(255, 255, 255, 0.32);
+    }
+
+    /* 细腻文字阴影，确保跨明暗分界线清晰锐利 */
+    .text-soft-shadow {
+      text-shadow: 0 2px 10px rgba(0, 0, 0, 0.28);
+    }
+
+    /* 玻璃态控制按钮：利落微圆角 8px */
+    .glass-btn {
+      background: linear-gradient(
+        160deg,
+        rgba(255, 255, 255, 0.14) 0%,
+        rgba(255, 255, 255, 0.06) 100%
+      );
+      backdrop-filter: blur(22px) saturate(140%);
+      -webkit-backdrop-filter: blur(22px) saturate(140%);
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      border-radius: 8px;
+      box-shadow:
+        0 10px 24px -6px rgba(0, 0, 0, 0.3),
+        inset 0 1px 0 rgba(255, 255, 255, 0.28);
+      transition: all 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .glass-btn:hover:not(:disabled) {
+      background: linear-gradient(
+        160deg,
+        rgba(255, 255, 255, 0.23) 0%,
+        rgba(255, 255, 255, 0.1) 100%
+      );
+      border-color: rgba(255, 255, 255, 0.4);
+      transform: translateY(-1px);
+    }
+
+    .glass-btn:active:not(:disabled) {
+      transform: scale(0.97);
+    }
+
+    .glass-btn:disabled {
+      opacity: 0.34;
+      cursor: not-allowed;
+    }
+
+    /* 主操作按钮（开始 / 暂停 / 继续）高亮玻璃层次 */
+    .glass-btn-primary:not(:disabled) {
+      background: linear-gradient(
+        160deg,
+        rgba(255, 255, 255, 0.25) 0%,
+        rgba(255, 255, 255, 0.11) 100%
+      );
+      border-color: rgba(255, 255, 255, 0.36);
+    }
+
+    .glass-btn-primary:hover:not(:disabled) {
+      background: linear-gradient(
+        160deg,
+        rgba(255, 255, 255, 0.33) 0%,
+        rgba(255, 255, 255, 0.16) 100%
+      );
+      border-color: rgba(255, 255, 255, 0.5);
+    }
+  </style>
+</head>
+<body class="px-4 py-10">
+
+  <!-- 夜间弥散动态渐变背景层 -->
+  <div class="ambient-nocturnal-bg" aria-hidden="true"></div>
+
+  <main class="w-full max-w-3xl flex flex-col items-center justify-center">
+
+    <!-- 统一大矩形磨砂玻璃数字展示面板：00:00:00.00 -->
+    <div
+      id="timerDisplay"
+      class="glass-timer-panel px-6 py-6 sm:px-12 sm:py-9 flex items-baseline justify-center tabular-nums-uniform font-square leading-none text-white text-soft-shadow"
+    >
+      <!-- 时:分:秒 等大主体（各槽位锁定绝对固定宽度，零像素位移） -->
+      <div class="flex items-baseline text-[clamp(2.4rem,8.5vw,5.5rem)] tracking-wider">
+        <span id="hoursVal" class="digit-slot">00</span>
+        <span class="opacity-80 mx-0.5 sm:mx-1.5">:</span>
+        <span id="minutesVal" class="digit-slot">00</span>
+        <span class="opacity-80 mx-0.5 sm:mx-1.5">:</span>
+        <span id="secondsVal" class="digit-slot">00</span>
+      </div>
+
+      <!-- 厘秒 (.00)：字号约为时分秒的 55%，基线对齐且锁定固定宽度 -->
+      <div class="text-[clamp(1.32rem,4.65vw,3rem)] tracking-wide ml-1 sm:ml-1.5 flex items-baseline">
+        <span class="opacity-80">.</span><span id="centisecondsVal" class="cs-slot">00</span>
+      </div>
+    </div>
+
+    <!-- 极简双玻璃按钮控制区：放大字号并紧凑包裹文字，使矩形轮廓比例协调 -->
+    <div class="flex items-center justify-center gap-4 sm:gap-6 mt-8 sm:mt-10">
+      <!-- 合并主按钮：初始“开始” -> 点击后“暂停” -> 暂停后“继续” -> 重置后恢复“开始” -->
+      <button
+        id="toggleBtn"
+        type="button"
+        class="glass-btn glass-btn-primary py-2.5 px-6 sm:py-3 sm:px-7 text-[1.25rem] sm:text-[1.4rem] leading-none font-semibold tracking-[0.14em] pl-[calc(1.5rem+0.14em)] sm:pl-[calc(1.75rem+0.14em)] text-white text-soft-shadow cursor-pointer"
+      >
+        开始
+      </button>
+
+      <!-- 重置按钮 -->
+      <button
+        id="resetBtn"
+        type="button"
+        disabled
+        class="glass-btn py-2.5 px-6 sm:py-3 sm:px-7 text-[1.25rem] sm:text-[1.4rem] leading-none font-semibold tracking-[0.14em] pl-[calc(1.5rem+0.14em)] sm:pl-[calc(1.75rem+0.14em)] text-white text-soft-shadow cursor-pointer"
+      >
+        重置
+      </button>
+    </div>
+
+  </main>
+
+  <script>
+    (function () {
+      const hoursVal = document.getElementById('hoursVal');
+      const minutesVal = document.getElementById('minutesVal');
+      const secondsVal = document.getElementById('secondsVal');
+      const centisecondsVal = document.getElementById('centisecondsVal');
+
+      const toggleBtn = document.getElementById('toggleBtn');
+      const resetBtn = document.getElementById('resetBtn');
+
+      let hasStarted = false;   // 是否已启动过（仅“重置”可将其还原为 false）
+      let isRunning = false;    // 当前是否正在计时
+      let startTime = 0;        // 本段计时起点时间戳
+      let elapsedBefore = 0;    // 累计已过毫秒数
+      let rafId = null;
+
+      function pad(num) {
+        return String(num).padStart(2, '0');
+      }
+
+      function renderTime(ms) {
+        const totalCs = Math.floor(ms / 10);
+        const cs = totalCs % 100;
+        const totalSec = Math.floor(ms / 1000);
+        const sec = totalSec % 60;
+        const totalMin = Math.floor(totalSec / 60);
+        const min = totalMin % 60;
+        const hr = Math.floor(totalMin / 60);
+
+        hoursVal.textContent = pad(hr);
+        minutesVal.textContent = pad(min);
+        secondsVal.textContent = pad(sec);
+        centisecondsVal.textContent = pad(cs);
+      }
+
+      function updateLoop() {
+        if (!isRunning) return;
+        const currentTotal = elapsedBefore + (performance.now() - startTime);
+        renderTime(currentTotal);
+        rafId = requestAnimationFrame(updateLoop);
+      }
+
+      // 同步双按钮状态与文案
+      function syncButtons() {
+        if (!hasStarted) {
+          // 初始 / 已重置状态
+          toggleBtn.textContent = '开始';
+          resetBtn.disabled = true;
+        } else if (isRunning) {
+          // 运行中状态
+          toggleBtn.textContent = '暂停';
+          resetBtn.disabled = false;
+        } else {
+          // 暂停中状态
+          toggleBtn.textContent = '继续';
+          resetBtn.disabled = false;
+        }
+      }
+
+      // 主按钮点击：开始 -> 暂停 -> 继续 循环切换
+      function handleToggle() {
+        if (!hasStarted) {
+          hasStarted = true;
+          isRunning = true;
+          startTime = performance.now();
+          rafId = requestAnimationFrame(updateLoop);
+        } else if (isRunning) {
+          elapsedBefore += performance.now() - startTime;
+          isRunning = false;
+          if (rafId) cancelAnimationFrame(rafId);
+          renderTime(elapsedBefore);
+        } else {
+          startTime = performance.now();
+          isRunning = true;
+          rafId = requestAnimationFrame(updateLoop);
+        }
+
+        syncButtons();
+      }
+
+      // 重置：归零停止，并将主按钮恢复为“开始”
+      function handleReset() {
+        hasStarted = false;
+        isRunning = false;
+        if (rafId) cancelAnimationFrame(rafId);
+        elapsedBefore = 0;
+        startTime = 0;
+        renderTime(0);
+        syncButtons();
+      }
+
+      toggleBtn.addEventListener('click', handleToggle);
+      resetBtn.addEventListener('click', handleReset);
+
+      // 静默全局空格键控制：开始 / 暂停 / 继续（无任何界面提示）
+      window.addEventListener('keydown', function (e) {
+        if (e.code === 'Space' || e.key === ' ') {
+          e.preventDefault();
+          if (e.repeat) return;
+          handleToggle();
+        }
+      });
+    })();
+  </script>
+</body>
+</html>
